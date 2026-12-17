@@ -11,12 +11,9 @@ RISC-V is an open, modular ISA based on RISC principles. An ISA defines the inst
 ### 1.2 From ISA to layout
 The ISA is implemented as a microarchitecture, described in RTL, synthesized into logic cells, then placed and routed into a layout.
 
-![ISA, RTL and layout](images/isa-to-layout.png)
-
-This lecture slide shows the levels of abstraction. PicoRV32 is a 32-bit core and the disassembly shown is RV64, so it does not depict that binary running on that core. I did not do RTL or layout work in this lab.
+I did not do RTL or layout work in this lab.
 
 ### 1.3 Software to hardware
-![Software to hardware flow](images/software-flow.png)
 
 `C source → preprocessor → compiler → assembly → assembler → object file → linker → executable`
 
@@ -39,15 +36,12 @@ int main() {
     return 0;
 }
 ```
-![Source code](images/01-sum-code.png)
 
 ```bash
 gcc sum1ton.c
 ./a.out
 ```
 Outputs for n = 5, 20 and 100 were 15, 210 and 5050, matching n(n+1)/2.
-
-![Native output](images/02-gcc-output.png)
 
 ### 2.2 RISC-V cross-compilation
 ```bash
@@ -68,7 +62,7 @@ Spike simulates the instruction set, and the proxy kernel `pk` provides runtime 
 ```bash
 spike pk sum1ton.o
 ```
-The output is `Sum of numbers from 1 to 100 is 5050` (visible in the screenshot in 2.6).
+The output is `Sum of numbers from 1 to 100 is 5050`.
 
 ### 2.4 Disassembly
 ```bash
@@ -76,22 +70,14 @@ riscv64-unknown-elf-objdump -d sum1ton.o | less
 ```
 **With `-O1`** (`main` at `0x10184`, 15 instructions):
 
-![Start of disassembly](images/03-o1-start.png)
-![Runtime routines](images/04-o1-runtime.png)
-![main with -O1](images/05-o1-main.png)
-
 A countdown loop remains, but the result 5050 is already computed by the compiler.
 
 **With `-Ofast`** (`main` at `0x100b0`, 12 instructions):
-
-![main with -Ofast](images/06-ofast-main.png)
 
 The loop is removed and 5050 is loaded directly.
 
 ### 2.5 LUI encoding
 `lui rd, imm` is a U-type instruction. It puts the 20-bit immediate in bits 31–12, clears bits 11–0 and sign-extends the result to 64 bits in RV64.
-
-![LUI encoding](images/lui-encoding.png)
 
 | Bits | Field |
 |---|---|
@@ -113,9 +99,6 @@ reg 0 sp
 ```
 Pressing Enter executes one instruction.
 
-![Register a2](images/07-spike-debug-a2.png)
-![Stack pointer](images/08-spike-debug-sp.png)
-
 | Register | Before | After the instruction |
 |---|---|---|
 | `a2` (`lui`) | `0x0` | `0x1000` |
@@ -126,7 +109,36 @@ Pressing Enter executes one instruction.
 ### 2.7 Calling assembly from C
 `load(0, 10)` adds the numbers 0 to 9 in a loop. Arguments arrive in `a0` and `a1`, and the result returns in `a0`.
 
-![C and assembly source](images/10-asm-call.png)
+```c
+// 1to9_custom.c
+#include <stdio.h>
+
+extern int load(int x, int y);
+
+int main() {
+    int result = 0;
+    int count = 9;
+    result = load(0x0, count + 1);
+    printf("Sum of number from 1 to %d is %d\n", count, result);
+    return 0;
+}
+```
+```asm
+# load.S
+.section .text
+.global load
+.type load, @function
+load:
+    add     a4, a0, zero    # sum = 0
+    add     a2, a0, a1      # limit = 10
+    add     a3, a0, zero    # counter = 0
+loop:
+    add     a4, a3, a4
+    addi    a3, a3, 1
+    blt     a3, a2, loop
+    add     a0, a4, zero    # return value
+    ret
+```
 
 ```bash
 riscv64-unknown-elf-gcc -Ofast -mabi=lp64 -march=rv64i -o 1to9_custom.o 1to9_custom.c load.S
@@ -147,9 +159,7 @@ Expected output: `Sum of number from 1 to 9 is 45`
 ### 3.2 Unsigned 64-bit
 The range is 0 to 2^64 − 1.
 
-![Unsigned representation](images/unsigned-64bit.png)
-
-The maximum is **18446744073709551615** (`0xFFFFFFFFFFFFFFFF`). The decimal number on the slide is not the maximum.
+The maximum is **18446744073709551615** (`0xFFFFFFFFFFFFFFFF`).
 
 ### 3.3 Signed 64-bit (two's complement)
 | Value | Decimal | Hex |
@@ -165,7 +175,6 @@ spike pk unsignedHighest.o
 riscv64-unknown-elf-gcc -Ofast -mabi=lp64 -march=rv64i -o signedHighest.o signedHighest.c
 spike pk signedHighest.o
 ```
-![Integer limit outputs](images/09-integer-limits.png)
 
 The unsigned maximum matches theory. The signed run printed 2147483647 and −2147483648, which are 32-bit limits, not 64-bit ones. The values 1023, 0 and −1024 came from other trial inputs.
 
@@ -189,4 +198,4 @@ The unsigned maximum matches theory. The signed run printed 2147483647 and −21
 Day 1 linked C programs to machine instructions and register state, preparing for ABI and assembly work on Day 2.
 
 ## Acknowledgement
-Lecture illustrations are from VLSI System Design (VSD) training material. Lab screenshots are from my Codespaces session.
+The theory follows VLSI System Design (VSD) training material. Lab work was done in my Codespaces session.

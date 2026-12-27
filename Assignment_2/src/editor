@@ -1,0 +1,57 @@
+\m5_TLV_version 1d: tl-x.org
+\m5
+
+\SV
+   // Macro for Makerchip top module
+   m5_makerchip_module
+
+\TLV
+   |arithmetic
+
+      @0
+         // Reset signal
+         $reset = *reset;
+
+         // Student ID: 10459
+         // Assigning arithmetic operands
+         $a[6:0] = 7'd10;
+         $b[3:0] = 4'd4;
+         $c[6:0] = 7'd59;
+         $d[4:0] = 5'd19;
+
+         // Accept input data every clock cycle
+         $valid_in = !$reset;
+
+      @1
+         // Stage 1: Addition of A and B
+         // sum1 = 10 + 4 = 14
+         $sum1[7:0] = $a + $b;
+
+         // Propagate valid signal to Stage 1
+         $valid_s1 = $valid_in;
+
+      @2
+         // Stage 2: Addition of sum1 and C
+         // sum2 = 14 + 59 = 73
+         $sum2[7:0] = $sum1 + $c;
+
+         // Propagate valid signal to Stage 2
+         $valid_s2 = $valid_s1;
+
+      @3
+         // Stage 3: Multiplication of sum2 and D
+         // Y = 73 * 19 = 1387
+         $y[10:0] = $sum2 * $d;
+
+         // Final valid output signal
+         $valid_out = $valid_s2;
+
+   // Simulation completion condition
+   *passed = *cyc_cnt > 40;
+
+   // No error flag asserted in this basic simulation
+   *failed = 1'b0;
+
+\SV
+   // End of top module
+   endmodule

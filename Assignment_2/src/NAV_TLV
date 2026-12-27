@@ -1,0 +1,57 @@
+\TLV_version 1d: tl-x.org
+\source top.tlv 2
+
+\SV
+   // Macro for Makerchip top module
+   module top(input wire clk, input wire reset, input wire [31:0] cyc_cnt, output wire passed, output wire failed);    /* verilator lint_save */ /* verilator lint_off UNOPTFLAT */  bit [256:0] RW_rand_raw; bit [256+63:0] RW_rand_vect; pseudo_rand #(.WIDTH(257)) pseudo_rand (clk, reset, RW_rand_raw[256:0]); assign RW_rand_vect[256+63:0] = {RW_rand_raw[62:0], RW_rand_raw};  /* verilator lint_restore */  /* verilator lint_off WIDTH */ /* verilator lint_off UNOPTFLAT */
+
+\TLV
+   |arithmetic
+
+      @0
+         // Reset signal
+         $reset = *reset;
+
+         // Student ID: 10459
+         // Assigning arithmetic operands
+         $a[6:0] = 7'd10;
+         $b[3:0] = 4'd4;
+         $c[6:0] = 7'd59;
+         $d[4:0] = 5'd19;
+
+         // Accept input data every clock cycle
+         $valid_in = !$reset;
+
+      @1
+         // Stage 1: Addition of A and B
+         // sum1 = 10 + 4 = 14
+         $sum1[7:0] = $a + $b;
+
+         // Propagate valid signal to Stage 1
+         $valid_s1 = $valid_in;
+
+      @2
+         // Stage 2: Addition of sum1 and C
+         // sum2 = 14 + 59 = 73
+         $sum2[7:0] = $sum1 + $c;
+
+         // Propagate valid signal to Stage 2
+         $valid_s2 = $valid_s1;
+
+      @3
+         // Stage 3: Multiplication of sum2 and D
+         // Y = 73 * 19 = 1387
+                 $y[10:0] = $sum2 * $d;
+
+         // Final valid output signal
+                   $valid_out = $valid_s2;
+
+   // Simulation completion condition
+   *passed = *cyc_cnt > 40;
+
+   // No error flag asserted in this basic simulation
+   *failed = 1'b0;
+
+\SV
+   // End of top module
+   endmodule
